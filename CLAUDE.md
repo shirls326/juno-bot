@@ -29,11 +29,11 @@ Everything is auto-discovered by filename at startup in `src/index.ts` — no re
 - Use named exports at the bottom: `export { data, execute };`
 - Prettier: single quotes, see `.prettierrc.json`.
 - Long-running commands (image/audio processing) call `interaction.deferReply()` then `editReply()`.
-- Discord IDs (channels, categories, roles, emoji) are hardcoded constants in the files that use them.
+- Discord IDs (channels, categories, roles, emoji) are hardcoded constants in the files that use them; the bot only runs in one server. Use `.env` only for secrets and values that differ between local testing and the host (e.g. `AOC_*`).
 - Bot personality: lowercase, cat-themed replies ("meow", ":3").
 
 ## Workflow
 
 - Feature branches + PRs to `main` on GitHub (see DEVELOPMENT.md). Code changes always go through a PR; docs-only changes (README, ROADMAP, CLAUDE.md) may be pushed directly to `main`.
 - Planned features, design decisions, and the small-fixes backlog live in `ROADMAP.md`. Read it before starting a feature and update it when plans change or a feature ships.
-- `.env` holds `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID` — never commit it.
+- `.env` holds `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`, and `AOC_SESSION`, `AOC_LEADERBOARD_ID`, `AOC_JOIN_CODE` — never commit it.

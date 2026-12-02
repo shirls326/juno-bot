@@ -9,7 +9,7 @@ Both features below need to remember things between restarts (linked accounts, l
 - Plan: a small `src/db/` module using Node's built-in `node:sqlite` (Node 24, no extra dependency), with the database file gitignored.
 - Open question: where is the bot hosted? Storage only works if the host keeps files on disk between restarts.
 
-## 1. Advent of Code 2026 tracker 🎄 (time-sensitive: AoC runs Dec 1–12)
+## 1. Advent of Code 2026 tracker 🎄 — v1 built (`/aoc leaderboard`, `/aoc join`)
 
 **Key insight:** the bot can't verify answers. Each AoC player gets a unique puzzle input, so answers differ per person. Instead, use an AoC **private leaderboard** and read its official JSON feed. Nobody has to self-report.
 
