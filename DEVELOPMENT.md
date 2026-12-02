@@ -36,3 +36,24 @@ npm run deploy-commands
 ```
 
 2. Refresh discord (Ctrl+r) and test
+
+### Cloud Deployment
+
+1. SSH into the compute instance
+2. Pull the latest changes
+
+```
+git pull
+```
+
+3. Restart the Juno service
+
+```
+sudo systemctl restart juno.service
+```
+
+4. After about 30 seconds, check to make sure the server is running with no errors
+
+```
+systemctl status juno.service
+```
