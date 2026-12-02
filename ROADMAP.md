@@ -21,19 +21,19 @@ How it works:
 
 Commands and ideas:
 
-- `/aoc leaderboard`: ranked by stars, ties broken by time (or AoC's own `local_score`). Shows a ⭐ grid per day.
-- Automatic announcements in an AoC channel: "⭐⭐ jon finished day 3 (part 2 in 14m)".
-- `/aoc link <aoc name>`: map AoC names to Discord users so announcements can @mention them.
-- Stretch: daily "puzzle is live" ping, fastest-solver-of-the-day callout, end-of-event summary.
+- `/aoc leaderboard`: on-demand only, replies in whatever channel it's used in. Ranked by stars, ties broken by time (or AoC's own `local_score`). Shows a ⭐ grid per day and "last updated X min ago".
+- `/aoc join`: replies with the leaderboard join code.
+- Stretch: per-day breakdown (`/aoc day 3`), fastest solver of the day.
 
 Gotchas: the session cookie expires after about a month; a JSON response with no members usually means the cookie is bad.
 
 Decisions (2026-12-02):
 
-- Private leaderboard created; ID `5880828`. The join code is kept in `.env` (`AOC_JOIN_CODE`), never committed, and shown by `/aoc join`.
-- Announcements go to the existing 🎄advent-of-code-2026 channel, **batched**: one message per poll listing all new stars, so discussion isn't drowned out.
-- All AoC settings (session, leaderboard ID, join code, channel ID) come from `.env`, so the local test bot can post to a test channel.
-- v1 needs no database: the first fetch after startup is the baseline (no announcements), and later fetches are compared against it. Stars earned while the bot is restarting won't be announced, which is acceptable. `/aoc link` is deferred until storage exists.
+- Private leaderboard created; ID `5880828`. The join code is kept in `.env` (`AOC_JOIN_CODE`), never committed.
+- **No automatic posting.** The bot only fetches when someone runs the command. To respect AoC's 15-minute limit, the result is cached in memory; commands within 15 minutes of the last fetch reuse the cache.
+- Settings from `.env`: `AOC_SESSION` (secret), `AOC_LEADERBOARD_ID`, `AOC_JOIN_CODE`. No channel ID needed.
+- No database needed for AoC. Mapping AoC names to Discord users is deferred until storage exists (if ever).
+- The bot is only used in one server, so hardcoded server-specific IDs are fine in general; `.env` is only for secrets and things that differ between local testing and the host.
 
 ## 2. Chess challenges ♟️ (Lichess)
 
