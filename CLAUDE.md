@@ -34,6 +34,6 @@ Everything is auto-discovered by filename at startup in `src/index.ts` — no re
 
 ## Workflow
 
-- Feature branches + PRs to `main` on GitHub (see DEVELOPMENT.md). Never commit directly to `main`.
+- Feature branches + PRs to `main` on GitHub (see DEVELOPMENT.md). Code changes always go through a PR; docs-only changes (README, ROADMAP, CLAUDE.md) may be pushed directly to `main`.
 - Planned features, design decisions, and the small-fixes backlog live in `ROADMAP.md`. Read it before starting a feature and update it when plans change or a feature ships.
 - `.env` holds `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID` — never commit it.
