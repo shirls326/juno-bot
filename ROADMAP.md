@@ -28,6 +28,13 @@ Commands and ideas:
 
 Gotchas: the session cookie expires after about a month; a JSON response with no members usually means the cookie is bad.
 
+Decisions (2026-12-02):
+
+- Private leaderboard created; ID `5880828`. The join code is kept in `.env` (`AOC_JOIN_CODE`), never committed, and shown by `/aoc join`.
+- Announcements go to the existing 🎄advent-of-code-2026 channel, **batched**: one message per poll listing all new stars, so discussion isn't drowned out.
+- All AoC settings (session, leaderboard ID, join code, channel ID) come from `.env`, so the local test bot can post to a test channel.
+- v1 needs no database: the first fetch after startup is the baseline (no announcements), and later fetches are compared against it. Stars earned while the bot is restarting won't be announced, which is acceptable. `/aoc link` is deferred until storage exists.
+
 ## 2. Chess challenges ♟️ (Lichess)
 
 **Phase 1: challenges, no account linking needed**
