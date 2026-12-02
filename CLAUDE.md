@@ -29,7 +29,7 @@ Everything is auto-discovered by filename at startup in `src/index.ts` — no re
 - Use named exports at the bottom: `export { data, execute };`
 - Prettier: single quotes, see `.prettierrc.json`.
 - Long-running commands (image/audio processing) call `interaction.deferReply()` then `editReply()`.
-- Discord IDs (channels, categories, roles, emoji) are hardcoded constants in the files that use them.
+- Discord IDs (channels, categories, roles, emoji) are hardcoded constants in the files that use them; the bot only runs in one server. Use `.env` only for secrets and values that differ between local testing and the host (e.g. `AOC_*`).
 - Bot personality: lowercase, cat-themed replies ("meow", ":3").
 
 ## Workflow
