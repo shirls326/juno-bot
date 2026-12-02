@@ -53,6 +53,9 @@ async function fetchLeaderboard(): Promise<CachedLeaderboard> {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
+  if ([400, 401, 403].includes(res.status)) {
+    throw new AocSessionError(`AoC rejected the session (HTTP ${res.status})`);
+  }
   if (!res.ok) {
     throw new Error(`AoC returned HTTP ${res.status}`);
   }
@@ -60,33 +63,60 @@ async function fetchLeaderboard(): Promise<CachedLeaderboard> {
     throw new AocSessionError('AoC did not return JSON; AOC_SESSION is probably expired');
   }
 
+  const data = (await res.json()) as AocLeaderboard;
+  // The cookie's owner is always a member, so an empty board means the session is wrong.
+  if (Object.keys(data.members ?? {}).length === 0) {
+    throw new AocSessionError('AoC returned a leaderboard with no members');
+  }
+
   console.log('[aoc] fetched leaderboard');
-  return { data: (await res.json()) as AocLeaderboard, fetchedAt: Date.now() };
+  return { data, fetchedAt: Date.now() };
 }
 
 let cache: CachedLeaderboard | null = null;
 let inFlight: Promise<CachedLeaderboard> | null = null;
+let lastFailure: { error: unknown; at: number } | null = null;
 
 /**
- * Returns the leaderboard, fetching from AoC at most once per CACHE_TTL_MS.
- * If a fetch is already running, callers share it instead of starting a second one.
+ * Returns the leaderboard, contacting AoC at most once per CACHE_TTL_MS, whether
+ * the last attempt succeeded or failed. If a fetch is already running, callers
+ * share it instead of starting a second one. If a refresh fails for a reason
+ * other than a bad session, the last good leaderboard is returned instead.
  */
 async function getLeaderboard(): Promise<CachedLeaderboard> {
   if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) {
     return cache;
   }
 
+  if (lastFailure && Date.now() - lastFailure.at < CACHE_TTL_MS) {
+    return staleOrThrow(lastFailure.error);
+  }
+
   if (!inFlight) {
     inFlight = fetchLeaderboard()
       .then((result) => {
         cache = result;
+        lastFailure = null;
         return result;
+      })
+      .catch((error: unknown) => {
+        lastFailure = { error, at: Date.now() };
+        return staleOrThrow(error);
       })
       .finally(() => {
         inFlight = null;
       });
   }
   return inFlight;
+}
+
+// A bad session should be surfaced so someone refreshes it; other failures
+// (timeouts, AoC outages) fall back to the last good data, whose age the footer shows.
+function staleOrThrow(error: unknown): CachedLeaderboard {
+  if (cache && !(error instanceof AocSessionError)) {
+    return cache;
+  }
+  throw error;
 }
 
 /** Number of puzzles unlocked so far (0 before the event, num_days after it). */
@@ -104,8 +134,9 @@ function rankMembers(data: AocLeaderboard): AocMember[] {
 
 function displayName(member: AocMember): string {
   // Strip backticks so a name can't break out of the code block.
-  const name = (member.name ?? `anonymous #${member.id}`).replaceAll('`', '');
-  return name.length > NAME_WIDTH ? name.slice(0, NAME_WIDTH - 1) + '…' : name;
+  // Array.from splits by character, not UTF-16 unit, so emoji aren't cut in half.
+  const chars = Array.from((member.name ?? `anonymous #${member.id}`).replaceAll('`', ''));
+  return chars.length > NAME_WIDTH ? chars.slice(0, NAME_WIDTH - 1).join('') + '…' : chars.join('');
 }
 
 function dayCell(member: AocMember, day: number): string {
@@ -117,7 +148,9 @@ function dayCell(member: AocMember, day: number): string {
 
 // One function builds every line, so the header and rows always line up.
 function row(rank: string, name: string, stars: string, cells: string): string {
-  return `${rank.padStart(3)} ${name.padEnd(NAME_WIDTH)} ${stars.padStart(3)}  ${cells}`;
+  // padEnd counts UTF-16 units, so pad by character count to keep emoji names aligned.
+  const paddedName = name + ' '.repeat(Math.max(0, NAME_WIDTH - Array.from(name).length));
+  return `${rank.padStart(3)} ${paddedName} ${stars.padStart(3)}  ${cells}`;
 }
 
 /** Renders the leaderboard as a monospace grid inside a Discord code block. */
