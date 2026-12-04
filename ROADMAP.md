@@ -2,12 +2,43 @@
 
 Planned features and the decisions behind them. Update this file as ideas change or ship.
 
-## Shared foundation: persistent storage
+## Shared foundation: profiles (Discord ↔ external accounts) — next up
 
-Both features below need to remember things between restarts (linked accounts, leaderboard snapshots, announced stars). The bot currently stores nothing.
+One place where a Discord user's linked accounts live, so chess, AoC, and future features can all ask "who is this?". Built first for **Lichess** (chess is the priority), then AoC.
 
-- Plan: a small `src/db/` module using Node's built-in `node:sqlite` (Node 24, no extra dependency), with the database file gitignored.
-- Open question: where is the bot hosted? Storage only works if the host keeps files on disk between restarts.
+**Storage**
+
+- SQLite via Node's built-in `node:sqlite` (Node 24; VM runs 24.14.1). No new dependency.
+- Prod runs on a Google Cloud Compute Engine VM (persistent disk) as `juno.service` (systemd), deployed by `git pull` + restart (see DEVELOPMENT.md).
+- DB path comes from `DATABASE_PATH` in `.env`. On the VM use an **absolute path outside the repo** (e.g. `/home/<user>/juno-data/juno.db`) so re-cloning can't delete it and systemd's working directory doesn't matter. Locally, default to a gitignored `data/juno.db`.
+- Backups: GCE scheduled disk snapshots (no code needed).
+
+**Schema: one generic table**
+
+```
+linked_accounts(discord_id, service, external_id, linked_at)
+  PRIMARY KEY (discord_id, service)   -- one link per service per user
+  UNIQUE (service, external_id)       -- an external account can't be claimed twice
+```
+
+New services need no schema change, just a new `service` value.
+
+**Commands: `/profile`**
+
+- `/profile link lichess <username>`: the bot replies (ephemeral) with a short code like `juno-7f3a` and a **Verify** button. The user pastes the code into their Lichess bio, clicks Verify, and the bot checks `GET https://lichess.org/api/user/<username>` → `profile.bio`. Pending codes live in memory with a ~10 min expiry. The user can remove the code from their bio afterwards.
+- `/profile view [@user]`: shows linked accounts (Lichess with ratings from the same API).
+- `/profile unlink <service>`.
+- Later: `/profile link aoc <name>`, with the name autocompleted from leaderboard members (no verification possible; trust-based, protected by the UNIQUE rule).
+
+**Code layout**
+
+- `src/db/index.ts`: open the DB, create tables (schema version via `PRAGMA user_version`).
+- `src/db/profiles.ts`: `getLink`, `setLink`, `removeLink`, `findDiscordUser`.
+- `src/functions/lichess.ts`: Lichess API calls (reused by chess challenges).
+- `src/commands/utility/profile.ts`: the command and Verify-button handling.
+- First automated tests: `node:test` for `src/db/profiles.ts` (`npm test`).
+
+Learning bonus: the Verify button is the same Discord button mechanism the chess Accept/Decline needs.
 
 ## 1. Advent of Code 2026 tracker 🎄 — v1 built (`/aoc leaderboard`, `/aoc join`)
 
@@ -32,7 +63,7 @@ Decisions (2026-12-02):
 - Private leaderboard created; ID `5880828`. The join code is kept in `.env` (`AOC_JOIN_CODE`), never committed.
 - **No automatic posting.** The bot only fetches when someone runs the command. To respect AoC's 15-minute limit, the result is cached in memory; commands within 15 minutes of the last fetch reuse the cache.
 - Settings from `.env`: `AOC_SESSION` (secret), `AOC_LEADERBOARD_ID`, `AOC_JOIN_CODE`. No channel ID needed.
-- No database needed for AoC. Mapping AoC names to Discord users is deferred until storage exists (if ever).
+- No database needed for AoC v1. Follow-up once profiles exist: show Discord nicknames in the grid and a 🥇🥈🥉 podium with non-pinging mentions below it (mentions don't render inside code blocks).
 - The bot is only used in one server, so hardcoded server-specific IDs are fine in general; `.env` is only for secrets and things that differ between local testing and the host.
 
 ## 2. Chess challenges ♟️ (Lichess)
@@ -42,10 +73,9 @@ Decisions (2026-12-02):
 - `/chess challenge @user [time control]` posts a challenge with **Accept / Decline** buttons (discord.js buttons; only the challenged user can click them; expires after a few minutes).
 - On Accept, the bot calls Lichess's open challenge API (`POST https://lichess.org/api/challenge/open`, no login needed) with the time control and posts the game link.
 
-**Phase 2: profile linking**
+**Phase 2: use linked profiles** (linking itself is built in the profiles foundation above)
 
-- `/lichess link <username>`: verify ownership by asking the user to put a short code in their Lichess profile bio, then check it via `GET https://lichess.org/api/user/<username>`.
-- With linked accounts, the open challenge can be restricted to the two players (`users=` param), and `/lichess profile @user` can show ratings.
+- With both players linked, the open challenge is restricted to them (`users=` param; the first username gets white), and the challenge message shows both ratings.
 
 **Phase 3: results and stats**
 
