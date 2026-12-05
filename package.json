@@ -14,7 +14,8 @@
     "check-format": "npx prettier . --check",
     "apply-format": "npx prettier . --write",
     "clean": "rm -rf node_modules package-lock.json dist",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "db": "tsx --no-warnings=ExperimentalWarning src/scripts/db.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.98",
