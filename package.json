@@ -15,7 +15,8 @@
     "apply-format": "npx prettier . --write",
     "clean": "rm -rf node_modules package-lock.json dist",
     "prepare": "husky || true",
-    "db": "tsx --no-warnings=ExperimentalWarning src/scripts/db.ts"
+    "db": "tsx --no-warnings=ExperimentalWarning src/scripts/db.ts",
+    "test": "tsx --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.98",
