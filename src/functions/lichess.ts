@@ -10,6 +10,7 @@ type LichessUser = {
   id: string; // lowercase username, e.g. "shirls326"
   username: string; // as the user typed it, e.g. "Shirls326"
   url: string;
+  disabled?: boolean; // true for closed accounts
   profile?: { bio?: string };
   perfs: {
     bullet?: Perf;
@@ -19,7 +20,7 @@ type LichessUser = {
   };
 };
 
-/** Looks up a Lichess user. Returns null if no such user exists; throws on other errors. */
+/** Looks up a Lichess user. Returns null if no such user exists (or it was closed); throws on other errors. */
 async function fetchLichessUser(username: string): Promise<LichessUser | null> {
   const res = await fetch(`https://lichess.org/api/user/${encodeURIComponent(username)}`, {
     headers: { 'User-Agent': 'github.com/shirls326/juno-bot' },
@@ -32,7 +33,13 @@ async function fetchLichessUser(username: string): Promise<LichessUser | null> {
   if (!res.ok) {
     throw new Error(`Lichess request failed: ${res.status} ${res.statusText}`);
   }
-  return (await res.json()) as LichessUser;
+  const user = (await res.json()) as LichessUser;
+  // A closed account comes back as a stub (no ratings or url) instead of a 404,
+  // so treat it the same as a user that doesn't exist.
+  if (user.disabled) {
+    return null;
+  }
+  return user;
 }
 
 /** A short random code like "juno-7f3a9c" for the user to paste into their Lichess bio. */

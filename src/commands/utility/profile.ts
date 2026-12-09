@@ -27,6 +27,7 @@ const VERIFY_TIMEOUT_MS = 10 * 60_000;
 const LICHESS_SETTINGS_URL = 'https://lichess.org/account/profile';
 const PROFILE_COLOR = 0x9b59b6;
 const LICHESS_DOWN = "couldn't reach lichess right now, try again in a bit meow :(";
+const EXPIRED = 'this link request expired meow. run `/profile link lichess` again';
 // The rating categories shown by /profile view, in this order.
 const PERFS = ['bullet', 'blitz', 'rapid', 'classical'] as const;
 
@@ -126,14 +127,26 @@ async function linkLichess(interaction: ChatInputCommandInteraction) {
     time: VERIFY_TIMEOUT_MS,
   });
 
+  // Shows a "try again" note under the instructions, unless the request expired
+  // while we were checking (then the button is already gone, so say expired instead).
+  const retry = (note: string) =>
+    collector.ended
+      ? { content: EXPIRED, components: [] }
+      : { content: `${instructions}\n\n${note}`, components: [buttons] };
+
+  // Nothing outside this listener catches its errors, and an uncaught one would crash
+  // the whole bot, so every path (including failed Discord calls) is handled here.
   collector.on('collect', async (click) => {
-    // Acknowledge the click right away (the 3-second rule applies to buttons too).
-    await click.deferUpdate();
     try {
+      // Acknowledge the click right away (the 3-second rule applies to buttons too).
+      await click.deferUpdate();
+
       const fresh = await fetchLichessUser(lichessUser.id);
       if (!fresh || !bioContainsCode(fresh, code)) {
         await click.editReply(
-          `${instructions}\n\n❌ i don't see \`${code}\` in your bio yet. did you save it? wait a few seconds and press verify again`
+          retry(
+            `❌ i don't see \`${code}\` in your bio yet. did you save it? wait a few seconds and press verify again`
+          )
         );
         return;
       }
@@ -148,14 +161,18 @@ async function linkLichess(interaction: ChatInputCommandInteraction) {
       if (error instanceof AlreadyLinkedError) {
         // Someone else finished linking this account while we were waiting.
         collector.stop('taken');
-        await click.editReply({
-          content: `**${lichessUser.username}** was just linked by someone else :(`,
-          components: [],
-        });
+        await click
+          .editReply({
+            content: `**${lichessUser.username}** was just linked by someone else :(`,
+            components: [],
+          })
+          .catch((editError: unknown) => console.error('[profile] edit failed:', editError));
         return;
       }
       console.error('[profile] verify failed:', error);
-      await click.editReply(`${instructions}\n\n${LICHESS_DOWN}`);
+      await click
+        .editReply(retry(LICHESS_DOWN))
+        .catch((editError: unknown) => console.error('[profile] edit failed:', editError));
     }
   });
 
@@ -163,10 +180,7 @@ async function linkLichess(interaction: ChatInputCommandInteraction) {
     // 'time' means the 10 minutes ran out without a successful verify.
     if (reason === 'time') {
       await interaction
-        .editReply({
-          content: 'this link request expired meow. run `/profile link lichess` again',
-          components: [],
-        })
+        .editReply({ content: EXPIRED, components: [] })
         .catch((error: unknown) => console.error('[profile] expire edit failed:', error));
     }
   });

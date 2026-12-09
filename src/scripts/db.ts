@@ -10,7 +10,7 @@ import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { config } from 'dotenv';
 
-import { defaultDatabasePath } from '../db/index.ts';
+import { defaultDatabasePath, openDatabase } from '../db/index.ts';
 
 config({ quiet: true });
 
@@ -25,18 +25,27 @@ if (!sql) {
   process.exit(1);
 }
 
-const path = values.file ?? defaultDatabasePath();
+function openForScript(file: string | undefined): DatabaseSync {
+  if (file === undefined) {
+    // The bot's database: run migrations too, so its tables exist even before
+    // the bot has used it (e.g. a fresh clone, or the VM right after deploying).
+    return openDatabase(defaultDatabasePath());
+  }
+  // Any other file (e.g. a playground): open as-is. Opening a SQLite file that
+  // doesn't exist creates it, so the folder must exist.
+  mkdirSync(dirname(file), { recursive: true });
+  return new DatabaseSync(file);
+}
 
-// Opening a SQLite file that doesn't exist creates it, so the folder must exist.
-mkdirSync(dirname(path), { recursive: true });
-const db = new DatabaseSync(path);
+const db = openForScript(values.file);
 
 try {
   const statement = db.prepare(sql);
 
-  // Statements that return rows (SELECT, PRAGMA, ... RETURNING) are read with .all();
-  // everything else (CREATE, INSERT, UPDATE, DELETE) is executed with .run().
-  if (/^\s*(select|pragma|with)\b|\breturning\b/i.test(sql)) {
+  // Statements that return rows (SELECT, PRAGMA, ... RETURNING) have result columns
+  // and are read with .all(); everything else (CREATE, INSERT, UPDATE, DELETE) is
+  // executed with .run().
+  if (statement.columns().length > 0) {
     const rows = statement.all();
     if (rows.length === 0) {
       console.log('(no rows)');
