@@ -2,7 +2,7 @@
 
 How the bot is put together, with diagrams. GitHub draws the diagrams automatically (they're written in [Mermaid](https://mermaid.js.org/)); in VS Code, install the "Markdown Preview Mermaid Support" extension and open the preview (Ctrl+Shift+V).
 
-For setup and the contribution process see [DEVELOPMENT.md](../DEVELOPMENT.md). For plans see [ROADMAP.md](../ROADMAP.md). For concepts explained from scratch see [LEARNING.md](LEARNING.md).
+For setup and the contribution process see [DEVELOPMENT.md](../DEVELOPMENT.md). For plans see [ROADMAP.md](../ROADMAP.md).
 
 ## 1. The big picture
 

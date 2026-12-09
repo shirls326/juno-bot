@@ -39,6 +39,5 @@ Everything is auto-discovered by filename at startup in `src/index.ts` — no re
 
 - Feature branches + PRs to `main` on GitHub (see DEVELOPMENT.md). Code changes always go through a PR; docs-only changes (README, ROADMAP, CLAUDE.md) may be pushed directly to `main`.
 - Planned features, design decisions, and the small-fixes backlog live in `ROADMAP.md`. Read it before starting a feature and update it when plans change or a feature ships.
-- `docs/LEARNING.md` is a study guide of concepts learned while building (Shirley is learning). When a feature teaches something new, add it there, organized by topic.
 - `docs/ARCHITECTURE.md` explains the architecture with Mermaid diagrams for humans. Update it when the structure changes (new folder, new external service, new table, new flow).
 - `.env` holds `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`, `AOC_SESSION`, `AOC_LEADERBOARD_ID`, `AOC_JOIN_CODE`, and optional `DATABASE_PATH` (absolute and outside the repo on the VM) — never commit it or `data/`.
