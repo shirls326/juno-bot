@@ -2,9 +2,11 @@
 
 Planned features and the decisions behind them. Update this file as ideas change or ship.
 
-## Shared foundation: profiles (Discord ↔ external accounts) — next up
+## Shared foundation: profiles (Discord ↔ external accounts) — v1 built (Lichess)
 
 One place where a Discord user's linked accounts live, so chess, AoC, and future features can all ask "who is this?". Built first for **Lichess** (chess is the priority), then AoC.
+
+Status (2026-12-07): `/profile link lichess`, `/profile view`, and `/profile unlink` are built and tested on the dev bot. Next for profiles: AoC linking (below), then the AoC nickname/podium follow-up.
 
 **Storage**
 
@@ -25,8 +27,8 @@ New services need no schema change, just a new `service` value.
 
 **Commands: `/profile`**
 
-- `/profile link lichess <username>`: the bot replies (ephemeral) with a short code like `juno-7f3a` and a **Verify** button. The user pastes the code into their Lichess bio, clicks Verify, and the bot checks `GET https://lichess.org/api/user/<username>` → `profile.bio`. Pending codes live in memory with a ~10 min expiry. The user can remove the code from their bio afterwards.
-- `/profile view [@user]`: shows linked accounts (Lichess with ratings from the same API).
+- `/profile link lichess <username>`: the bot replies (ephemeral) with a short code like `juno-7f3a` and a **Verify** button. The user pastes the code into their Lichess bio, clicks Verify, and the bot checks `GET https://lichess.org/api/user/<username>` → `profile.bio`. The code lives in the button collector's closure (10 min expiry); nothing is stored until verified. The Lichess `id` (lowercase) is stored, the styled `username` is displayed. The user can remove the code from their bio afterwards.
+- `/profile view [@user]`: shows linked accounts (Lichess with live bullet/blitz/rapid/classical ratings, `?` = provisional).
 - `/profile unlink <service>`.
 - Later: `/profile link aoc <name>`, with the name autocompleted from leaderboard members (no verification possible; trust-based, protected by the UNIQUE rule).
 
@@ -36,7 +38,8 @@ New services need no schema change, just a new `service` value.
 - `src/db/profiles.ts`: `getLink`, `setLink`, `removeLink`, `findDiscordUser`.
 - `src/functions/lichess.ts`: Lichess API calls (reused by chess challenges).
 - `src/commands/utility/profile.ts`: the command and Verify-button handling.
-- First automated tests: `node:test` for `src/db/profiles.ts` (`npm test`).
+- First automated tests: `node:test` for `src/db/profiles.ts` and `src/functions/lichess.ts` (`npm test`).
+- `src/scripts/db.ts`: `npm run db -- "<SQL>"` to inspect the database (also on the VM).
 
 Learning bonus: the Verify button is the same Discord button mechanism the chess Accept/Decline needs.
 
@@ -66,7 +69,7 @@ Decisions (2026-12-02):
 - No database needed for AoC v1. Follow-up once profiles exist: show Discord nicknames in the grid and a 🥇🥈🥉 podium with non-pinging mentions below it (mentions don't render inside code blocks).
 - The bot is only used in one server, so hardcoded server-specific IDs are fine in general; `.env` is only for secrets and things that differ between local testing and the host.
 
-## 2. Chess challenges ♟️ (Lichess)
+## 2. Chess challenges ♟️ (Lichess) — next up
 
 **Phase 1: challenges, no account linking needed**
 
@@ -85,6 +88,8 @@ Decisions (2026-12-02):
 Rejected for now: full Lichess OAuth (per-user login tokens). It's more secure-token handling than the feature needs.
 
 ## Small fixes backlog
+
+- Add tests for existing logic that has none: `meowify` (`src/functions/meowify.ts`) and AoC formatting/sorting (`src/functions/aoc.ts`). New logic should come with tests from now on.
 
 - `/meowidi`: `SAMPLES_DIR` resolves outside the repo (`src/commands/fun/meowidi.ts:13`); should be `join(__dirname, 'assets', 'meowidi', 'samples')`. The truncation message also swaps the note counts.
 - `npm run lint` only matches root `*.ts` files, so `src/` is never linted.
